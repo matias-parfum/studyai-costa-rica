@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perfil — StudyAI CR</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<script type="module">
+  import { renderAppShell, initAuth } from '../js/shell.js';
+  import { auth, db, getUserData, updateUserData, getUserSummaries, getUserFlashcardSets, getUserExams, getProgress, BADGE_DEFINITIONS, SUBJECTS, GRADES, showToast } from '../js/firebase.js';
+  import { updateProfile, updatePassword, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+  renderAppShell('profile', 'Mi Perfil');
+
+  let currentUser, currentUserData;
+
+  initAuth(async (user, userData) => {
+    currentUser = user;
+    currentUserData = userData;
+
+    const [summaries, flashcardSets, exams, progress] = await Promise.all([
+      getUserSummaries(user.uid),
+      getUserFlashcardSets(user.uid),
+      getUserExams(user.uid),
+      getProgress(user.uid)
+    ]);
+
+    const avgScore = exams.length
+      ? Math.round(exams.reduce((s,e) => s + (e.percentage||0), 0) / exams.length)
+      : 0;
+    const unlockedBadges = (userData.badges || [])
+      .map(id => BADGE_DEFINITIONS.find(b => b.id === id))
+      .filter(Boolean);
+    const lockedBadges = BADGE_DEFINITIONS.filter(b => !(userData.badges||[]).includes(b.id));
+    const initials = userData.name.split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase();
+    const level = userData.level || 1;
+    const xp = userData.xp || 0;
+    const xpInLevel = xp % 500;
+    const xpProgress = Math.round((xpInLevel / 500) * 100);
+    const joinDate = userData.createdAt?.toDate
+      ? userData.createdAt.toDate().toLocaleDateString('es-CR', { year:'numeric', month:'long', day:'numeric' })
+      : 'Miembro reciente';
+
+    document.getElementById('pageContent').innerHTML = `
+    <div style="max-width:900px;margin:0 auto;animation:fadeIn .4s ease both">
+
+      <!-- HERO CARD -->
+      <div class="card" style="padding:32px;margin-bottom:24px;position:relative;overflow:hidden">
+        <div style="position:absolute;top:0;right:0;width:300px;height:300px;background:radial-gradient(circle,rgba(124,106,247,0.12) 0%,transparent 70%);pointer-events:none"></div>
+        <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+          <!-- Avatar -->
+          <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#7c6af7,#60a5fa);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;color:#fff;flex-shrink:0;box-shadow:0 8px 32px rgba(124,106,247,0.4)">
+            ${initials}
+          </div>
+          <div style="flex:1;min-width:200px">
+            <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:4px">${userData.name}</h1>
+            <p style="color:var(--text-2);margin-bottom:10px">${userData.email} · ${userData.grade}</p>
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:6px">
+                <span style="font-size:.8rem;color:var(--accent);font-weight:600">Nivel ${level}</span>
+                <div style="width:120px;background:var(--bg-3);border-radius:99px;height:6px;overflow:hidden">
+                  <div style="height:100%;width:${xpProgress}%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:99px"></div>
+                </div>
+                <span style="font-size:.75rem;color:var(--text-3)">${xpInLevel}/500 XP</span>
+              </div>
+              <div style="font-size:.8rem;color:var(--text-3)">📅 Miembro desde ${joinDate}</div>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:.7rem;color:var(--text-3);margin-bottom:4px">RACHA ACTUAL</div>
+            <div style="font-size:2.5rem;font-weight:800;color:var(--accent-2)">🔥 ${userData.streak || 0}</div>
+            <div style="font-size:.75rem;color:var(--text-3)">días</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS ROW -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-bottom:24px">
+        ${[
+          { label:'Resúmenes', value: summaries.length, icon:'📄', color:'var(--accent)' },
+          { label:'Sets de fichas', value: flashcardSets.length, icon:'🃏', color:'var(--accent-2)' },
+          { label:'Exámenes', value: exams.length, icon:'🎓', color:'var(--green)' },
+          { label:'Promedio', value: avgScore+'%', icon:'📊', color:'#fbbf24' },
+          { label:'XP total', value: xp, icon:'⭐', color:'var(--accent)' },
+          { label:'Logros', value: unlockedBadges.length+'/'+BADGE_DEFINITIONS.length, icon:'🏆', color:'#fbbf24' },
+        ].map(s => `
+          <div class="card" style="text-align:center;padding:18px 12px">
+            <div style="font-size:1.5rem;margin-bottom:6px">${s.icon}</div>
+            <div style="font-size:1.2rem;font-weight:800;color:${s.color}">${s.value}</div>
+            <div style="font-size:.75rem;color:var(--text-2);margin-top:2px">${s.label}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" class="profile-grid">
+
+        <!-- EDIT PROFILE -->
+        <div class="card">
+          <div style="font-weight:700;font-size:.95rem;margin-bottom:20px">✏️ Editar perfil</div>
+          <div class="form-group">
+            <label class="label">Nombre completo</label>
+            <input class="input" type="text" id="editName" value="${userData.name}">
+          </div>
+          <div class="form-group">
+            <label class="label">Nivel / Grado</label>
+            <select class="input" id="editGrade">
+              ${GRADES.map(g => `<option value="${g}" ${g===userData.grade?'selected':''}>${g}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="label">Materia favorita</label>
+            <select class="input" id="editFavoriteSubject">
+              <option value="">— Ninguna —</option>
+              ${SUBJECTS.map(s => `<option value="${s}" ${s===userData.favoriteSubject?'selected':''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="saveProfile()">Guardar cambios</button>
+        </div>
+
+        <!-- CHANGE PASSWORD -->
+        <div class="card">
+          <div style="font-weight:700;font-size:.95rem;margin-bottom:20px">🔒 Cambiar contraseña</div>
+          <div class="form-group">
+            <label class="label">Contraseña actual</label>
+            <input class="input" type="password" id="currentPassword" placeholder="••••••••">
+          </div>
+          <div class="form-group">
+            <label class="label">Nueva contraseña</label>
+            <input class="input" type="password" id="newPassword" placeholder="Mín. 6 caracteres">
+          </div>
+          <div class="form-group">
+            <label class="label">Confirmar nueva contraseña</label>
+            <input class="input" type="password" id="confirmPassword" placeholder="Repetir contraseña">
+          </div>
+          <button class="btn btn-secondary" style="width:100%" onclick="changePassword()">Actualizar contraseña</button>
+
+          <!-- BADGES PREVIEW -->
+          <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
+            <div style="font-weight:700;font-size:.9rem;margin-bottom:14px">🏆 Logros (${unlockedBadges.length}/${BADGE_DEFINITIONS.length})</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              ${BADGE_DEFINITIONS.map(b => {
+                const unlocked = (userData.badges||[]).includes(b.id);
+                return `<div title="${b.name}: ${b.desc}" style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;background:${unlocked?'rgba(124,106,247,0.15)':'var(--bg-3)'};border:1.5px solid ${unlocked?'var(--accent)':'var(--border)'};opacity:${unlocked?1:.4};cursor:default;transition:all .2s" ${unlocked?'':'style="filter:grayscale(1)"'}>
+                  ${b.icon}
+                </div>`;
+              }).join('')}
+            </div>
+            <a href="achievements.html" style="display:inline-block;margin-top:12px;font-size:.8rem;color:var(--accent)">Ver todos los logros →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- DANGER ZONE -->
+      <div class="card" style="margin-top:20px;border-color:rgba(248,113,113,0.2)">
+        <div style="font-weight:700;font-size:.9rem;color:var(--red);margin-bottom:12px">⚠️ Zona de peligro</div>
+        <p style="font-size:.85rem;color:var(--text-2);margin-bottom:16px">Las siguientes acciones son irreversibles. Ten cuidado.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn" style="border-color:rgba(248,113,113,0.4);color:var(--red);background:rgba(248,113,113,0.06)" onclick="confirmDeleteData()">
+            🗑 Eliminar todos mis datos
+          </button>
+        </div>
+      </div>
+    </div>`;
+
+    window.saveProfile = async function() {
+      const name = document.getElementById('editName').value.trim();
+      const grade = document.getElementById('editGrade').value;
+      const favoriteSubject = document.getElementById('editFavoriteSubject').value;
+      if (!name) { showToast('El nombre no puede estar vacío', 'warning'); return; }
+      try {
+        await updateUserData(currentUser.uid, { name, grade, favoriteSubject });
+        await updateProfile(currentUser, { displayName: name });
+        showToast('Perfil actualizado', 'success');
+      } catch(e) {
+        showToast('Error al guardar', 'error');
+      }
+    };
+
+    window.changePassword = async function() {
+      const current = document.getElementById('currentPassword').value;
+      const next = document.getElementById('newPassword').value;
+      const confirm = document.getElementById('confirmPassword').value;
+      if (!current || !next) { showToast('Completa todos los campos', 'warning'); return; }
+      if (next !== confirm) { showToast('Las contraseñas no coinciden', 'warning'); return; }
+      if (next.length < 6) { showToast('Mínimo 6 caracteres', 'warning'); return; }
+      try {
+        const cred = EmailAuthProvider.credential(currentUser.email, current);
+        await reauthenticateWithCredential(currentUser, cred);
+        await updatePassword(currentUser, next);
+        showToast('Contraseña actualizada', 'success');
+        document.getElementById('currentPassword').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmPassword').value = '';
+      } catch(e) {
+        if (e.code === 'auth/wrong-password') showToast('Contraseña actual incorrecta', 'error');
+        else showToast('Error al actualizar contraseña', 'error');
+      }
+    };
+
+    window.confirmDeleteData = function() {
+      if (confirm('¿Estás seguro? Esto eliminará TODOS tus datos permanentemente. Esta acción no se puede deshacer.')) {
+        showToast('Esta función requiere confirmación por email. Contacta soporte.', 'warning');
+      }
+    };
+  });
+</script>
+<style>
+  @media (max-width: 768px) {
+    .profile-grid { grid-template-columns: 1fr !important; }
+  }
+</style>
+</body>
+</html>

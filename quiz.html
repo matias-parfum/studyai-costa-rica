@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quizzes — StudyAI CR</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<script type="module">
+  import { renderAppShell, initAuth } from '../js/shell.js';
+  import { callAI, saveExam, getUserExams, getProgress, addXP, logActivity, showToast, showBadgeToast, checkBadges, SUBJECTS, GRADES, timeAgo } from '../js/firebase.js';
+
+  renderAppShell('quiz', 'Quizzes Rápidos');
+
+  let currentUser, currentUserData;
+  let quizState = null; // { questions, current, answers, score, subject, mode }
+
+  const MODES = [
+    { id: 'speed', label: '⚡ Velocidad', desc: '10 preguntas, 30s cada una', questions: 10, timePerQ: 30 },
+    { id: 'practice', label: '📚 Práctica', desc: '15 preguntas sin límite de tiempo', questions: 15, timePerQ: 0 },
+    { id: 'challenge', label: '🏆 Desafío', desc: '20 preguntas, 20s cada una', questions: 20, timePerQ: 20 },
+  ];
+
+  initAuth(async (user, userData) => {
+    currentUser = user;
+    currentUserData = userData;
+
+    const [exams, progress] = await Promise.all([
+      getUserExams(user.uid),
+      getProgress(user.uid)
+    ]);
+
+    const quizzes = exams.filter(e => e.isQuiz);
+    renderHome(quizzes, progress);
+  });
+
+  function renderHome(quizzes, progress) {
+    const totalQuizzes = progress.quizzesCompleted || 0;
+    const avgScore = quizzes.length
+      ? Math.round(quizzes.reduce((s,q) => s + (q.percentage||0), 0) / quizzes.length)
+      : 0;
+    const bestScore = quizzes.length ? Math.max(...quizzes.map(q => q.percentage||0)) : 0;
+
+    document.getElementById('pageContent').innerHTML = `
+    <div style="animation:fadeIn .4s ease both">
+
+      <!-- STATS ROW -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-bottom:32px">
+        ${[
+          { label:'Total Quizzes', value: totalQuizzes, icon:'⚡', color:'var(--accent)' },
+          { label:'Promedio', value: avgScore+'%', icon:'📊', color:'var(--green)' },
+          { label:'Mejor marca', value: bestScore+'%', icon:'🏆', color:'#fbbf24' },
+          { label:'XP de quizzes', value: (totalQuizzes*10)+'xp', icon:'⭐', color:'var(--accent-2)' },
+        ].map(s => `
+          <div class="card" style="text-align:center;padding:20px 16px">
+            <div style="font-size:1.6rem;margin-bottom:6px">${s.icon}</div>
+            <div style="font-size:1.4rem;font-weight:800;color:${s.color}">${s.value}</div>
+            <div style="font-size:.78rem;color:var(--text-2);margin-top:2px">${s.label}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start" class="quiz-layout">
+
+        <!-- LEFT: CONFIG -->
+        <div>
+          <div class="card" style="margin-bottom:20px">
+            <div style="font-size:1rem;font-weight:700;margin-bottom:20px">🎯 Configurar Quiz</div>
+
+            <!-- Subject -->
+            <div class="form-group">
+              <label class="label">Materia</label>
+              <select class="input" id="quizSubject">
+                <option value="">— Elegir materia —</option>
+                ${SUBJECTS.map(s => `<option value="${s}">${s}</option>`).join('')}
+                <option value="Mixto">🎲 Mixto (aleatorio)</option>
+              </select>
+            </div>
+
+            <!-- Topic -->
+            <div class="form-group">
+              <label class="label">Tema específico <span style="color:var(--text-3);font-weight:400">(opcional)</span></label>
+              <input class="input" type="text" id="quizTopic" placeholder="Ej: Funciones cuadráticas, La Colonia...">
+            </div>
+
+            <!-- Mode -->
+            <div class="form-group">
+              <label class="label">Modo de juego</label>
+              <div style="display:grid;gap:10px">
+                ${MODES.map((m,i) => `
+                  <label style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--radius-sm);border:1.5px solid ${i===1?'var(--accent)':'var(--border)'};background:${i===1?'rgba(124,106,247,0.07)':'var(--bg-2)'};cursor:pointer;transition:all .2s" class="mode-label">
+                    <input type="radio" name="quizMode" value="${m.id}" ${i===1?'checked':''} style="accent-color:var(--accent)">
+                    <div>
+                      <div style="font-weight:600;font-size:.9rem">${m.label}</div>
+                      <div style="font-size:.78rem;color:var(--text-2);margin-top:1px">${m.desc}</div>
+                    </div>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            <button class="btn btn-primary" style="width:100%;padding:14px" id="startQuizBtn" onclick="startQuiz()">
+              ⚡ Comenzar Quiz
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: RECENT -->
+        <div>
+          <div class="card">
+            <div style="font-size:.95rem;font-weight:700;margin-bottom:16px">🕐 Quizzes recientes</div>
+            ${quizzes.length === 0
+              ? `<div style="text-align:center;padding:32px 16px;color:var(--text-3)">
+                  <div style="font-size:2rem;margin-bottom:8px">⚡</div>
+                  <p style="font-size:.85rem">Aún no has hecho quizzes</p>
+                </div>`
+              : quizzes.slice(0,8).map(q => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+                  <div>
+                    <div style="font-size:.85rem;font-weight:600">${q.subject || 'General'}</div>
+                    <div style="font-size:.75rem;color:var(--text-3)">${timeAgo(q.createdAt)}</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div style="font-size:.95rem;font-weight:800;color:${q.percentage>=70?'var(--green)':'var(--red)'}">${q.percentage}%</div>
+                    <div style="font-size:.72rem;color:var(--text-3)">${q.score}/${q.totalQuestions}</div>
+                  </div>
+                </div>
+              `).join('')
+            }
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+    // Mode radio highlight
+    document.querySelectorAll('.mode-label').forEach(label => {
+      label.addEventListener('click', () => {
+        document.querySelectorAll('.mode-label').forEach(l => {
+          l.style.borderColor = 'var(--border)';
+          l.style.background = 'var(--bg-2)';
+        });
+        label.style.borderColor = 'var(--accent)';
+        label.style.background = 'rgba(124,106,247,0.07)';
+      });
+    });
+  }
+
+  window.startQuiz = async function() {
+    const subject = document.getElementById('quizSubject').value;
+    const topic = document.getElementById('quizTopic').value.trim();
+    const mode = document.querySelector('input[name="quizMode"]:checked')?.value || 'practice';
+
+    if (!subject) { showToast('Elige una materia primero', 'warning'); return; }
+
+    const modeConfig = MODES.find(m => m.id === mode);
+    const btn = document.getElementById('startQuizBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin">↻</span> Generando preguntas...';
+
+    const effectiveSubject = subject === 'Mixto'
+      ? SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)]
+      : subject;
+
+    const systemPrompt = `Eres un generador de quizzes educativos para estudiantes costarricenses del MEP. 
+Genera exactamente ${modeConfig.questions} preguntas de opción múltiple sobre ${effectiveSubject}${topic ? ` - tema: ${topic}` : ''}.
+Responde ÚNICAMENTE con JSON válido, sin texto adicional, sin backticks, con esta estructura exacta:
+{"questions":[{"question":"...","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"A","explanation":"..."}]}
+Las preguntas deben ser variadas en dificultad. Las explicaciones cortas (máximo 2 oraciones).`;
+
+    try {
+      const raw = await callAI([{ role: 'user', content: `Genera ${modeConfig.questions} preguntas de quiz de ${effectiveSubject}${topic ? ` sobre ${topic}` : ''} para el MEP de Costa Rica.` }], systemPrompt);
+      let parsed;
+      try {
+        const clean = raw.replace(/```json|```/g,'').trim();
+        parsed = JSON.parse(clean);
+      } catch {
+        throw new Error('Respuesta de IA inválida');
+      }
+
+      quizState = {
+        questions: parsed.questions,
+        current: 0,
+        answers: [],
+        score: 0,
+        subject: effectiveSubject,
+        topic,
+        mode: modeConfig,
+        timer: null,
+        timeLeft: modeConfig.timePerQ
+      };
+
+      renderQuestion();
+    } catch (e) {
+      showToast('Error generando quiz. Intenta de nuevo.', 'error');
+      btn.disabled = false;
+      btn.innerHTML = '⚡ Comenzar Quiz';
+    }
+  };
+
+  function renderQuestion() {
+    const { questions, current, mode } = quizState;
+    const q = questions[current];
+    const total = questions.length;
+    const progress = ((current) / total) * 100;
+    const hasTimer = mode.timePerQ > 0;
+
+    document.getElementById('pageContent').innerHTML = `
+    <div style="max-width:700px;margin:0 auto;animation:fadeIn .3s ease both">
+
+      <!-- PROGRESS BAR -->
+      <div style="margin-bottom:24px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:.85rem;color:var(--text-2)">Pregunta ${current+1} de ${total}</span>
+          <div style="display:flex;align-items:center;gap:16px">
+            ${hasTimer ? `<div style="font-size:1rem;font-weight:700;color:var(--accent-2)" id="timerDisplay">⏱ ${mode.timePerQ}s</div>` : ''}
+            <span style="font-size:.85rem;color:var(--text-2)">✅ ${quizState.score} correctas</span>
+          </div>
+        </div>
+        <div style="background:var(--bg-3);border-radius:99px;height:6px;overflow:hidden">
+          <div style="height:100%;width:${progress}%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:99px;transition:width .4s ease"></div>
+        </div>
+      </div>
+
+      <!-- QUESTION CARD -->
+      <div class="card" style="padding:32px;margin-bottom:16px">
+        <div style="font-size:.8rem;font-weight:600;color:var(--accent);margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em">${quizState.subject}</div>
+        <div style="font-size:1.1rem;font-weight:600;line-height:1.5;margin-bottom:28px">${q.question}</div>
+
+        <div style="display:grid;gap:10px" id="optionsGrid">
+          ${Object.entries(q.options).map(([key, val]) => `
+            <button onclick="selectAnswer('${key}')" class="quiz-option-btn" data-key="${key}"
+              style="text-align:left;padding:14px 18px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--bg-2);color:var(--text);cursor:pointer;font-family:inherit;font-size:.9rem;transition:all .2s;display:flex;align-items:center;gap:14px;width:100%">
+              <span style="width:28px;height:28px;border-radius:50%;background:var(--bg-3);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;flex-shrink:0">${key}</span>
+              ${val}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- QUIT -->
+      <div style="text-align:center">
+        <button onclick="quitQuiz()" style="background:none;border:none;color:var(--text-3);font-size:.85rem;cursor:pointer;font-family:inherit">Abandonar quiz</button>
+      </div>
+    </div>`;
+
+    // Timer
+    if (hasTimer) {
+      quizState.timeLeft = mode.timePerQ;
+      if (quizState.timer) clearInterval(quizState.timer);
+      quizState.timer = setInterval(() => {
+        quizState.timeLeft--;
+        const el = document.getElementById('timerDisplay');
+        if (el) {
+          el.textContent = `⏱ ${quizState.timeLeft}s`;
+          if (quizState.timeLeft <= 5) el.style.color = 'var(--red)';
+          else el.style.color = 'var(--accent-2)';
+        }
+        if (quizState.timeLeft <= 0) {
+          clearInterval(quizState.timer);
+          selectAnswer(null); // time's up = wrong
+        }
+      }, 1000);
+    }
+  }
+
+  window.selectAnswer = function(selected) {
+    if (quizState.timer) clearInterval(quizState.timer);
+    const { questions, current } = quizState;
+    const q = questions[current];
+    const correct = selected === q.answer;
+    if (correct) quizState.score++;
+    quizState.answers.push({ selected, correct, question: q });
+
+    // Visual feedback
+    document.querySelectorAll('.quiz-option-btn').forEach(btn => {
+      btn.disabled = true;
+      const key = btn.dataset.key;
+      if (key === q.answer) {
+        btn.style.borderColor = 'var(--green)';
+        btn.style.background = 'rgba(52,211,153,0.1)';
+        btn.style.color = 'var(--green)';
+      } else if (key === selected && !correct) {
+        btn.style.borderColor = 'var(--red)';
+        btn.style.background = 'rgba(248,113,113,0.1)';
+        btn.style.color = 'var(--red)';
+      }
+    });
+
+    // Show explanation
+    const grid = document.getElementById('optionsGrid');
+    const expDiv = document.createElement('div');
+    expDiv.style.cssText = `margin-top:14px;padding:12px 16px;border-radius:var(--radius-sm);background:${correct?'rgba(52,211,153,0.08)':'rgba(248,113,113,0.08)'};border:1px solid ${correct?'rgba(52,211,153,0.2)':'rgba(248,113,113,0.2)'};font-size:.85rem;color:var(--text-2);animation:fadeIn .3s ease`;
+    expDiv.innerHTML = `<strong style="color:${correct?'var(--green)':'var(--red)'}">${correct?'✓ Correcto':'✗ Incorrecto'}</strong> — ${q.explanation}`;
+    grid.after(expDiv);
+
+    // Next after delay
+    setTimeout(() => {
+      quizState.current++;
+      if (quizState.current >= quizState.questions.length) {
+        finishQuiz();
+      } else {
+        renderQuestion();
+      }
+    }, 1600);
+  };
+
+  async function finishQuiz() {
+    const { questions, score, subject, topic, mode } = quizState;
+    const total = questions.length;
+    const percentage = Math.round((score / total) * 100);
+    const grade = percentage >= 90 ? '🥇' : percentage >= 70 ? '🥈' : percentage >= 50 ? '🥉' : '📚';
+
+    // Save to Firestore
+    try {
+      await saveExam(currentUser.uid, {
+        title: `Quiz: ${subject}${topic?' - '+topic:''}`,
+        questions: quizState.answers.map((a,i) => ({
+          question: a.question.question,
+          options: a.question.options,
+          correctAnswer: a.question.answer,
+          userAnswer: a.selected,
+          isCorrect: a.correct,
+          explanation: a.question.explanation
+        })),
+        subject,
+        score,
+        totalQuestions: total,
+        isQuiz: true
+      });
+
+      // Check badges
+      const newBadges = await checkBadges(currentUser.uid, currentUserData);
+      newBadges.forEach(b => showBadgeToast(b));
+    } catch(e) {
+      console.error('Save failed', e);
+    }
+
+    document.getElementById('pageContent').innerHTML = `
+    <div style="max-width:600px;margin:0 auto;text-align:center;animation:bounceIn .5s ease both;padding:40px 0">
+
+      <div style="font-size:5rem;margin-bottom:16px;animation:bounceIn .6s ease both">${grade}</div>
+      <h2 style="font-size:2rem;font-weight:800;margin-bottom:8px">${percentage}%</h2>
+      <p style="color:var(--text-2);margin-bottom:32px">${score} de ${total} respuestas correctas · Modo ${mode.label}</p>
+
+      <!-- SCORE BAR -->
+      <div style="background:var(--bg-3);border-radius:99px;height:10px;overflow:hidden;margin-bottom:32px">
+        <div style="height:100%;width:${percentage}%;background:linear-gradient(90deg,${percentage>=70?'var(--green)':'var(--red)'},${percentage>=70?'#6ee7b7':'#fca5a5'});border-radius:99px;transition:width 1s ease"></div>
+      </div>
+
+      <!-- QUESTION REVIEW -->
+      <div class="card" style="text-align:left;margin-bottom:24px;max-height:360px;overflow-y:auto">
+        <div style="font-weight:700;margin-bottom:16px;font-size:.95rem">Repaso de respuestas</div>
+        ${quizState.answers.map((a,i) => `
+          <div style="padding:12px 0;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:flex-start">
+            <span style="font-size:1rem;flex-shrink:0">${a.correct?'✅':'❌'}</span>
+            <div>
+              <div style="font-size:.85rem;font-weight:600;margin-bottom:4px">${a.question.question}</div>
+              <div style="font-size:.78rem;color:${a.correct?'var(--green)':'var(--red)'}">
+                ${a.selected ? `Tu respuesta: ${a.selected}. ` : 'Tiempo agotado. '}
+                Correcta: ${a.question.answer}
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="newQuiz()">⚡ Nuevo Quiz</button>
+        <a href="progress.html" class="btn btn-secondary">📊 Ver estadísticas</a>
+      </div>
+    </div>`;
+  }
+
+  window.quitQuiz = function() {
+    if (quizState?.timer) clearInterval(quizState.timer);
+    quizState = null;
+    window.location.reload();
+  };
+
+  window.newQuiz = function() {
+    quizState = null;
+    window.location.reload();
+  };
+</script>
+<style>
+  .quiz-option-btn:hover:not(:disabled) {
+    border-color: var(--accent) !important;
+    background: rgba(124,106,247,0.08) !important;
+  }
+  @media (max-width: 768px) {
+    .quiz-layout { grid-template-columns: 1fr !important; }
+  }
+</style>
+</body>
+</html>

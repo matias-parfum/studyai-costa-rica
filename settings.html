@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajustes — StudyAI CR</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<script type="module">
+  import { renderAppShell, initAuth } from '../js/shell.js';
+  import { updateUserData, getTheme, setTheme, showToast } from '../js/firebase.js';
+
+  renderAppShell('settings', 'Ajustes');
+
+  let currentUser, currentUserData;
+
+  initAuth(async (user, userData) => {
+    currentUser = user;
+    currentUserData = userData;
+    renderSettings(userData);
+  });
+
+  function renderSettings(userData) {
+    const settings = userData.settings || {};
+    const theme = getTheme();
+
+    document.getElementById('pageContent').innerHTML = `
+    <div style="max-width:680px;margin:0 auto;animation:fadeIn .4s ease both">
+
+      <!-- APPEARANCE -->
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-weight:700;font-size:.95rem;margin-bottom:20px;display:flex;align-items:center;gap:8px">
+          🎨 Apariencia
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)">
+          <div>
+            <div style="font-weight:600;font-size:.9rem">Tema oscuro</div>
+            <div style="font-size:.8rem;color:var(--text-2);margin-top:2px">Fondo oscuro para reducir fatiga visual</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="themeDark" ${theme==='dark'?'checked':''} onchange="onThemeChange(this.checked)">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div style="margin-top:18px">
+          <div style="font-weight:600;font-size:.9rem;margin-bottom:12px">Color de acento</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            ${[
+              { name:'Morado', value:'#7c6af7', id:'purple' },
+              { name:'Azul', value:'#3b82f6', id:'blue' },
+              { name:'Verde', value:'#10b981', id:'green' },
+              { name:'Rosa', value:'#ec4899', id:'pink' },
+              { name:'Naranja', value:'#f97316', id:'orange' },
+            ].map(c => `
+              <button onclick="setAccent('${c.value}')" title="${c.name}"
+                style="width:32px;height:32px;border-radius:50%;background:${c.value};border:2px solid ${(userData.accentColor||'#7c6af7')===c.value?'#fff':'transparent'};cursor:pointer;transition:all .2s;transform:scale(${(userData.accentColor||'#7c6af7')===c.value?1.15:1})"
+                id="accent-${c.id}">
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- NOTIFICATIONS -->
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-weight:700;font-size:.95rem;margin-bottom:20px">🔔 Notificaciones</div>
+
+        ${[
+          { id:'notifications', label:'Notificaciones push', desc:'Recordatorios de estudio y logros', default: settings.notifications !== false },
+          { id:'emailDigest', label:'Resumen semanal por email', desc:'Estadísticas de la semana enviadas al correo', default: settings.emailDigest === true },
+          { id:'streakReminder', label:'Recordatorio de racha', desc:'Alerta si llevas +4h sin estudiar', default: settings.streakReminder !== false },
+          { id:'badgeAlerts', label:'Alertas de logros', desc:'Notificación cuando desbloqueas un logro', default: settings.badgeAlerts !== false },
+        ].map(s => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:600;font-size:.9rem">${s.label}</div>
+              <div style="font-size:.8rem;color:var(--text-2);margin-top:2px">${s.desc}</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="setting-${s.id}" ${s.default?'checked':''} onchange="saveSetting('${s.id}', this.checked)">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- STUDY PREFERENCES -->
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-weight:700;font-size:.95rem;margin-bottom:20px">📚 Preferencias de estudio</div>
+
+        <div class="form-group">
+          <label class="label">Sesión de estudio predeterminada</label>
+          <select class="input" id="defaultSessionLength" onchange="saveSetting('defaultSessionLength', this.value)">
+            <option value="15" ${settings.defaultSessionLength==='15'?'selected':''}>15 minutos</option>
+            <option value="25" ${!settings.defaultSessionLength||settings.defaultSessionLength==='25'?'selected':''}>25 minutos (Pomodoro)</option>
+            <option value="45" ${settings.defaultSessionLength==='45'?'selected':''}>45 minutos</option>
+            <option value="60" ${settings.defaultSessionLength==='60'?'selected':''}>1 hora</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="label">Dificultad predeterminada de exámenes</label>
+          <select class="input" id="defaultDifficulty" onchange="saveSetting('defaultDifficulty', this.value)">
+            <option value="basica" ${settings.defaultDifficulty==='basica'?'selected':''}>Básica</option>
+            <option value="media" ${!settings.defaultDifficulty||settings.defaultDifficulty==='media'?'selected':''}>Media</option>
+            <option value="avanzada" ${settings.defaultDifficulty==='avanzada'?'selected':''}>Avanzada</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0">
+          <label class="label">Idioma</label>
+          <select class="input" id="language" onchange="saveSetting('language', this.value)">
+            <option value="es" ${(!settings.language||settings.language==='es')?'selected':''}>🇨🇷 Español (Costa Rica)</option>
+            <option value="en" ${settings.language==='en'?'selected':''}>🇺🇸 English</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- AI BEHAVIOR -->
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-weight:700;font-size:.95rem;margin-bottom:20px">🤖 Comportamiento de la IA</div>
+
+        <div class="form-group">
+          <label class="label">Longitud de resúmenes</label>
+          <select class="input" id="summaryLength" onchange="saveSetting('summaryLength', this.value)">
+            <option value="corto" ${settings.summaryLength==='corto'?'selected':''}>Corto (250 palabras)</option>
+            <option value="medio" ${!settings.summaryLength||settings.summaryLength==='medio'?'selected':''}>Medio (500 palabras)</option>
+            <option value="largo" ${settings.summaryLength==='largo'?'selected':''}>Largo (800+ palabras)</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0">
+          <label class="label">Número de tarjetas por set</label>
+          <select class="input" id="flashcardCount" onchange="saveSetting('flashcardCount', this.value)">
+            <option value="5" ${settings.flashcardCount==='5'?'selected':''}>5 tarjetas</option>
+            <option value="10" ${!settings.flashcardCount||settings.flashcardCount==='10'?'selected':''}>10 tarjetas</option>
+            <option value="15" ${settings.flashcardCount==='15'?'selected':''}>15 tarjetas</option>
+            <option value="20" ${settings.flashcardCount==='20'?'selected':''}>20 tarjetas</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ACCOUNT -->
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-weight:700;font-size:.95rem;margin-bottom:20px">👤 Cuenta</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <a href="profile.html" class="btn btn-secondary">✏️ Editar perfil</a>
+          <button class="btn btn-ghost" onclick="exportData()">📤 Exportar mis datos</button>
+          <button class="btn" style="border-color:rgba(248,113,113,0.4);color:var(--red);background:rgba(248,113,113,0.06)" onclick="handleLogout()">
+            🚪 Cerrar sesión
+          </button>
+        </div>
+      </div>
+
+      <!-- VERSION -->
+      <div style="text-align:center;color:var(--text-3);font-size:.75rem;padding:16px 0">
+        StudyAI CR v1.0.0 · Hecho con ❤️ para estudiantes ticos
+      </div>
+    </div>`;
+
+    window.onThemeChange = function(isDark) {
+      const t = isDark ? 'dark' : 'light';
+      setTheme(t);
+      document.getElementById('themeBtn') && (document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️');
+      updateUserData(currentUser.uid, { theme: t });
+    };
+
+    window.setAccent = async function(color) {
+      document.documentElement.style.setProperty('--accent', color);
+      await updateUserData(currentUser.uid, { accentColor: color });
+      showToast('Color de acento actualizado', 'success');
+      // Re-render to update selected state
+      document.querySelectorAll('[id^="accent-"]').forEach(btn => {
+        btn.style.border = '2px solid transparent';
+        btn.style.transform = 'scale(1)';
+      });
+    };
+
+    window.saveSetting = async function(key, value) {
+      const settings = currentUserData.settings || {};
+      settings[key] = value;
+      currentUserData.settings = settings;
+      await updateUserData(currentUser.uid, { settings });
+    };
+
+    window.exportData = function() {
+      showToast('Exportación iniciada. Recibirás un email con tus datos.', 'info');
+    };
+
+    window.handleLogout = async function() {
+      const { logoutUser } = await import('../js/firebase.js');
+      await logoutUser();
+      window.location.href = '../index.html';
+    };
+  }
+</script>
+<style>
+  .toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    transition: .3s;
+  }
+  .toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background: var(--text-3);
+    border-radius: 50%;
+    transition: .3s;
+  }
+  input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+  input:checked + .toggle-slider:before { transform: translateX(20px); background: #fff; }
+</style>
+</body>
+</html>

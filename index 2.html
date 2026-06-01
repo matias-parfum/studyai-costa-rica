@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyAI Costa Rica — Estudia más inteligente</title>
+  <meta name="description" content="Plataforma de aprendizaje con IA para estudiantes costarricenses. Prepárate para el MEP con resúmenes, tarjetas de memoria y exámenes generados por IA.">
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .nav-cta{display:flex;align-items:center;gap:12px}
+    .features-section{padding:100px 0}
+    .how-section{padding:100px 0;background:var(--bg-2)}
+    .pricing-section{padding:100px 0}
+    .stats-banner{padding:60px 0;background:var(--bg-2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+    .testimonials-section{padding:100px 0}
+    .cta-section{padding:100px 0;text-align:center;position:relative;overflow:hidden}
+    .footer{padding:60px 0 40px;border-top:1px solid var(--border);background:var(--bg-2)}
+    .step-line{position:absolute;top:50%;left:calc(50% + 28px);width:calc(100% - 56px);height:2px;background:linear-gradient(90deg,var(--accent),transparent);z-index:0}
+    .step-card{text-align:center;position:relative;z-index:1}
+    .step-num{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--blue));color:#fff;font-weight:800;font-size:1.2rem;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 0 30px var(--accent-glow)}
+    .floating-card{position:absolute;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow-lg);font-size:.8rem;display:flex;align-items:center;gap:8px;z-index:5;backdrop-filter:blur(10px);white-space:nowrap}
+    .fc-1{top:20%;right:5%;animation:float 4s ease-in-out infinite}
+    .fc-2{top:45%;left:2%;animation:float 4s ease-in-out infinite 1s}
+    .fc-3{bottom:20%;right:8%;animation:float 3.5s ease-in-out infinite 0.5s}
+    .screenshot-mockup{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-lg)}
+    .mockup-bar{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;background:var(--bg-2)}
+    .mockup-dot{width:10px;height:10px;border-radius:50%}
+    .scroll-indicator{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text-3);font-size:.75rem}
+    .scroll-arrow{width:20px;height:20px;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(45deg);animation:pulse 2s infinite}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-radius:var(--radius-lg);overflow:hidden}
+    .feature-cell{background:var(--bg-card);padding:28px;transition:all var(--transition)}
+    .feature-cell:hover{background:var(--bg-card-hover)}
+    .stat-big{font-size:2.5rem;font-weight:800;letter-spacing:-0.03em;background:linear-gradient(135deg,var(--text),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .testimonial-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;transition:all var(--transition)}
+    .testimonial-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+    .stars{color:var(--yellow);letter-spacing:2px;font-size:.9rem}
+    .subject-chip{padding:6px 14px;background:var(--bg-2);border:1px solid var(--border);border-radius:99px;font-size:.8rem;font-weight:500;color:var(--text-2);transition:all var(--transition);cursor:default}
+    .subject-chip:hover{border-color:var(--accent);color:var(--accent-2)}
+    @media(max-width:768px){.feature-grid{grid-template-columns:1fr}.floating-card{display:none}.fc-1,.fc-2,.fc-3{display:none}.step-line{display:none}.grid-3{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="nav-landing" id="navbar">
+  <div class="container flex-between">
+    <a href="index.html" class="flex gap-8" style="gap:10px;text-decoration:none">
+      <div style="width:32px;height:32px;background:linear-gradient(135deg,#7c6af7,#60a5fa);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem">🎓</div>
+      <span style="font-weight:800;font-size:1.1rem;letter-spacing:-.02em">StudyAI <span class="gradient-text">CR</span></span>
+    </a>
+    <div class="nav-cta">
+      <button onclick="setTheme(getTheme()==='dark'?'light':'dark')" class="btn btn-ghost btn-icon btn-sm" id="themeBtn" title="Cambiar tema">🌙</button>
+      <a href="pages/login.html" class="btn btn-ghost btn-sm" style="display:none" id="loginLink">Iniciar sesión</a>
+      <a href="pages/register.html" class="btn btn-primary btn-sm" id="registerLink">Comenzar gratis</a>
+      <a href="pages/dashboard.html" class="btn btn-primary btn-sm" style="display:none" id="dashboardLink">Mi panel</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg">
+    <div class="hero-orb orb-1"></div>
+    <div class="hero-orb orb-2"></div>
+    <div class="hero-orb orb-3"></div>
+  </div>
+
+  <!-- Floating cards -->
+  <div class="floating-card fc-1">
+    <span style="color:#34d399;font-size:1rem">✓</span>
+    <span style="color:var(--text)">Resumen generado en 3s</span>
+  </div>
+  <div class="floating-card fc-2">
+    <span style="font-size:1rem">🔥</span>
+    <span style="color:var(--text)">Racha de 14 días</span>
+  </div>
+  <div class="floating-card fc-3">
+    <span style="font-size:1rem">⚡</span>
+    <span style="color:var(--text)">Nota: 95/100 — MEP Mate</span>
+  </div>
+
+  <div class="container" style="padding-top:40px;padding-bottom:80px">
+    <div style="max-width:720px">
+      <div class="hero-badge animate-fade" style="animation-delay:0s">
+        <span class="hero-badge-dot"></span>
+        Diseñado para el MEP de Costa Rica
+      </div>
+      <h1 class="animate-fade" style="animation-delay:.1s;margin-bottom:20px">
+        Estudia más inteligente con <span class="gradient-text">IA</span> a tu lado
+      </h1>
+      <p class="animate-fade" style="animation-delay:.2s;font-size:1.1rem;margin-bottom:36px;max-width:560px">
+        Sube tus apuntes, genera resúmenes, tarjetas de memoria y exámenes tipo MEP en segundos. La plataforma de IA hecha para estudiantes costarricenses.
+      </p>
+      <div class="flex gap-12 animate-fade" style="animation-delay:.3s;flex-wrap:wrap">
+        <a href="pages/register.html" class="btn btn-primary btn-lg">
+          Comenzar gratis
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <a href="#features" class="btn btn-secondary btn-lg">Ver funciones</a>
+      </div>
+      <div class="flex gap-24 animate-fade" style="animation-delay:.4s;margin-top:48px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:1.5rem;font-weight:800">10,000+</div>
+          <div style="font-size:.85rem;color:var(--text-2)">Estudiantes activos</div>
+        </div>
+        <div style="width:1px;background:var(--border)"></div>
+        <div>
+          <div style="font-size:1.5rem;font-weight:800">4.9★</div>
+          <div style="font-size:.85rem;color:var(--text-2)">Calificación promedio</div>
+        </div>
+        <div style="width:1px;background:var(--border)"></div>
+        <div>
+          <div style="font-size:1.5rem;font-weight:800">95%</div>
+          <div style="font-size:.85rem;color:var(--text-2)">Mejoran sus notas</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-indicator">
+    <span>Explorar</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- STATS BANNER -->
+<div class="stats-banner">
+  <div class="container">
+    <div class="grid-4" style="text-align:center">
+      <div><div class="stat-big">50K+</div><div style="color:var(--text-2);font-size:.9rem">Resúmenes generados</div></div>
+      <div><div class="stat-big">200K+</div><div style="color:var(--text-2);font-size:.9rem">Tarjetas estudiadas</div></div>
+      <div><div class="stat-big">15K+</div><div style="color:var(--text-2);font-size:.9rem">Exámenes completados</div></div>
+      <div><div class="stat-big">9.2</div><div style="color:var(--text-2);font-size:.9rem">Nota promedio MEP</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="features-section" id="features">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:60px">
+      <div class="badge badge-purple" style="margin-bottom:12px">Funciones</div>
+      <h2>Todo lo que necesitas para brillar</h2>
+      <p style="margin-top:12px;max-width:500px;margin-left:auto;margin-right:auto">Herramientas de IA pensadas para el sistema educativo costarricense</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-cell">
+        <div class="feature-icon" style="background:rgba(124,106,247,0.1);color:var(--accent)">📄</div>
+        <h3 style="margin-bottom:8px">Resúmenes con IA</h3>
+        <p style="font-size:.9rem">Sube PDFs o fotos de tus apuntes y recibe un resumen inteligente al instante.</p>
+      </div>
+      <div class="feature-cell">
+        <div class="feature-icon" style="background:rgba(96,165,250,0.1);color:var(--blue)">🃏</div>
+        <h3 style="margin-bottom:8px">Tarjetas de Memoria</h3>
+        <p style="font-size:.9rem">Genera flashcards automáticamente de cualquier tema para memorizar más rápido.</p>
+      </div>
+      <div class="feature-cell">
+        <div class="feature-icon" style="background:rgba(52,211,153,0.1);color:var(--green)">🎓</div>
+        <h3 style="margin-bottom:8px">Exámenes tipo MEP</h3>
+        <p style="font-size:.9rem">Practica con preguntas en el formato exacto del Ministerio de Educación.</p>
+      </div>
+      <div class="feature-cell">
+        <div class="feature-icon" style="background:rgba(251,191,36,0.1);color:var(--yellow)">⚡</div>
+        <h3 style="margin-bottom:8px">Quizzes Interactivos</h3>
+        <p style="font-size:.9rem">Pon a prueba tus conocimientos con quizzes de opción múltiple con retroalimentación.</p>
+      </div>
+      <div class="feature-cell">
+        <div class="feature-icon" style="background:rgba(248,113,113,0.1);color:var(--red)">📊</div>
+        <h3 style="margin-bottom:8px">Seguimiento de Progreso</h3>
+        <p style="font-size:.9rem">Visualiza tu evolución con estadísticas, rachas y logros desbloqueables.</p>
+      </div>
+      <div class="feature-cell">
+        <div class="feature-icon" style="background:rgba(236,72,153,0.1);color:#ec4899">🔥</div>
+        <h3 style="margin-bottom:8px">Sistema de Rachas</h3>
+        <p style="font-size:.9rem">Mantén la motivación con rachas diarias, puntos XP y medallas de logros.</p>
+      </div>
+    </div>
+
+    <!-- Subjects chips -->
+    <div style="margin-top:48px;text-align:center">
+      <p style="color:var(--text-3);font-size:.85rem;margin-bottom:16px;font-weight:500;text-transform:uppercase;letter-spacing:.08em">Materias disponibles</p>
+      <div class="flex" style="flex-wrap:wrap;gap:8px;justify-content:center">
+        <div class="subject-chip">Matemáticas</div>
+        <div class="subject-chip">Español</div>
+        <div class="subject-chip">Estudios Sociales</div>
+        <div class="subject-chip">Ciencias</div>
+        <div class="subject-chip">Inglés</div>
+        <div class="subject-chip">Física</div>
+        <div class="subject-chip">Química</div>
+        <div class="subject-chip">Biología</div>
+        <div class="subject-chip">Historia</div>
+        <div class="subject-chip">Filosofía</div>
+        <div class="subject-chip">+ más</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:60px">
+      <div class="badge badge-green" style="margin-bottom:12px">Cómo funciona</div>
+      <h2>Tres pasos para mejores notas</h2>
+    </div>
+    <div class="grid-3" style="position:relative">
+      <div class="step-card card" style="animation:fadeIn .5s ease .1s both">
+        <div class="step-num">1</div>
+        <div style="font-size:2rem;margin-bottom:12px">📤</div>
+        <h3 style="margin-bottom:8px">Sube tu material</h3>
+        <p style="font-size:.9rem">PDFs, fotos de pizarras, apuntes escaneados — cualquier formato funciona.</p>
+      </div>
+      <div class="step-card card" style="animation:fadeIn .5s ease .2s both">
+        <div class="step-num">2</div>
+        <div style="font-size:2rem;margin-bottom:12px">🤖</div>
+        <h3 style="margin-bottom:8px">La IA procesa todo</h3>
+        <p style="font-size:.9rem">En segundos genera resúmenes, tarjetas y exámenes adaptados a tu nivel.</p>
+      </div>
+      <div class="step-card card" style="animation:fadeIn .5s ease .3s both">
+        <div class="step-num">3</div>
+        <div style="font-size:2rem;margin-bottom:12px">🎯</div>
+        <h3 style="margin-bottom:8px">Estudia y avanza</h3>
+        <p style="font-size:.9rem">Practica, repasa, lleva tu racha y ve cómo suben tus notas semana a semana.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing-section" id="pricing">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:60px">
+      <div class="badge badge-blue" style="margin-bottom:12px">Planes</div>
+      <h2>Empieza gratis, crece sin límites</h2>
+      <p style="margin-top:12px">Sin contratos. Cancela cuando quieras.</p>
+    </div>
+    <div class="grid-3" style="max-width:900px;margin:0 auto;align-items:start">
+      <div class="pricing-card">
+        <div style="font-weight:700;font-size:1.1rem;margin-bottom:4px">Gratis</div>
+        <div style="color:var(--text-3);font-size:.85rem;margin-bottom:20px">Para comenzar</div>
+        <div class="price-amount" style="margin-bottom:4px">₡0</div>
+        <div style="color:var(--text-2);font-size:.85rem;margin-bottom:24px">para siempre</div>
+        <a href="pages/register.html" class="btn btn-secondary" style="width:100%;margin-bottom:24px">Comenzar gratis</a>
+        <ul style="display:flex;flex-direction:column;gap:10px">
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> 5 resúmenes por mes</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> 10 sets de tarjetas</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> 3 exámenes tipo MEP</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Seguimiento básico</li>
+          <li class="flex gap-8" style="font-size:.875rem;color:var(--text-3)"><span>—</span> Sin PDF ilimitado</li>
+        </ul>
+      </div>
+      <div class="pricing-card featured">
+        <div style="font-weight:700;font-size:1.1rem;margin-bottom:4px">Pro</div>
+        <div style="color:var(--text-3);font-size:.85rem;margin-bottom:20px">Para estudiantes serios</div>
+        <div class="price-amount" style="margin-bottom:4px;background:linear-gradient(135deg,var(--accent),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">₡3,990</div>
+        <div style="color:var(--text-2);font-size:.85rem;margin-bottom:24px">por mes</div>
+        <a href="pages/register.html" class="btn btn-primary" style="width:100%;margin-bottom:24px">Comenzar Pro</a>
+        <ul style="display:flex;flex-direction:column;gap:10px">
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Resúmenes ilimitados</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Tarjetas ilimitadas</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Exámenes MEP ilimitados</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Subida de PDFs e imágenes</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Análisis avanzado de progreso</li>
+        </ul>
+      </div>
+      <div class="pricing-card">
+        <div style="font-weight:700;font-size:1.1rem;margin-bottom:4px">Colegio</div>
+        <div style="color:var(--text-3);font-size:.85rem;margin-bottom:20px">Para instituciones</div>
+        <div class="price-amount" style="margin-bottom:4px">Personalizado</div>
+        <div style="color:var(--text-2);font-size:.85rem;margin-bottom:24px">contactar ventas</div>
+        <a href="mailto:hola@studyai.cr" class="btn btn-secondary" style="width:100%;margin-bottom:24px">Contactar</a>
+        <ul style="display:flex;flex-direction:column;gap:10px">
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Todo de Pro</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Panel para docentes</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Grupos de estudiantes</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Reportes institucionales</li>
+          <li class="flex gap-8" style="font-size:.875rem"><span style="color:var(--green)">✓</span> Soporte prioritario</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials-section" style="background:var(--bg-2)">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:60px">
+      <div class="badge badge-yellow" style="margin-bottom:12px">Testimonios</div>
+      <h2>Estudiantes que ya mejoraron</h2>
+    </div>
+    <div class="grid-3">
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p style="margin:12px 0;font-size:.9rem">"Pasé de 72 a 91 en Matemáticas en un mes. Los exámenes tipo MEP son increíblemente parecidos a los reales."</p>
+        <div class="flex gap-12">
+          <div class="avatar avatar-initials" style="width:36px;height:36px;font-size:.8rem">MC</div>
+          <div>
+            <div style="font-weight:600;font-size:.875rem">María C.</div>
+            <div style="font-size:.8rem;color:var(--text-2)">11° año, Heredia</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p style="margin:12px 0;font-size:.9rem">"Las tarjetas de memoria son una locura. Estudié toda la historia de Costa Rica con flashcards generadas de mis apuntes."</p>
+        <div class="flex gap-12">
+          <div class="avatar avatar-initials" style="width:36px;height:36px;font-size:.8rem">JV</div>
+          <div>
+            <div style="font-weight:600;font-size:.875rem">José V.</div>
+            <div style="font-size:.8rem;color:var(--text-2)">12° año, San José</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p style="margin:12px 0;font-size:.9rem">"Subí mis apuntes de Química y en 30 segundos tenía un resumen perfecto y 20 tarjetas para repasar. Magia."</p>
+        <div class="flex gap-12">
+          <div class="avatar avatar-initials" style="width:36px;height:36px;font-size:.8rem">VR</div>
+          <div>
+            <div style="font-weight:600;font-size:.875rem">Valeria R.</div>
+            <div style="font-size:.8rem;color:var(--text-2)">10° año, Alajuela</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="hero-bg"><div class="hero-orb orb-1" style="opacity:.1"></div></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div style="font-size:3rem;margin-bottom:16px">🎓</div>
+    <h2 style="margin-bottom:16px">¿Listo para subir tus notas?</h2>
+    <p style="margin-bottom:36px;font-size:1.1rem">Únete a 10,000+ estudiantes costarricenses que ya estudian con IA</p>
+    <a href="pages/register.html" class="btn btn-primary btn-lg">Empezar gratis ahora →</a>
+    <p style="margin-top:16px;font-size:.85rem;color:var(--text-3)">Sin tarjeta de crédito. Sin compromisos.</p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="flex-between" style="flex-wrap:wrap;gap:24px;margin-bottom:40px">
+      <div>
+        <div class="flex gap-8" style="gap:10px;margin-bottom:12px">
+          <div style="width:28px;height:28px;background:linear-gradient(135deg,#7c6af7,#60a5fa);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.9rem">🎓</div>
+          <span style="font-weight:800">StudyAI CR</span>
+        </div>
+        <p style="font-size:.85rem;max-width:240px">Plataforma de aprendizaje con IA para estudiantes costarricenses.</p>
+      </div>
+      <div class="flex gap-24" style="flex-wrap:wrap;gap:40px">
+        <div>
+          <div style="font-weight:600;margin-bottom:12px;font-size:.875rem">Producto</div>
+          <div class="flex-col gap-8" style="gap:10px">
+            <a href="#features" style="color:var(--text-2);font-size:.85rem">Funciones</a>
+            <a href="#pricing" style="color:var(--text-2);font-size:.85rem">Precios</a>
+            <a href="pages/register.html" style="color:var(--text-2);font-size:.85rem">Registro</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:600;margin-bottom:12px;font-size:.875rem">Legal</div>
+          <div class="flex-col gap-8" style="gap:10px">
+            <a href="#" style="color:var(--text-2);font-size:.85rem">Privacidad</a>
+            <a href="#" style="color:var(--text-2);font-size:.85rem">Términos</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="flex-between" style="flex-wrap:wrap;gap:12px">
+      <p style="font-size:.8rem;color:var(--text-3)">© 2025 StudyAI Costa Rica. Todos los derechos reservados.</p>
+      <p style="font-size:.8rem;color:var(--text-3)">Hecho con ❤️ en Costa Rica 🇨🇷</p>
+    </div>
+  </div>
+</footer>
+
+<script type="module">
+  import { initTheme, setTheme, getTheme } from './js/firebase.js';
+  import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+  import { auth } from './js/firebase.js';
+
+  window.getTheme = getTheme;
+  window.setTheme = (t) => {
+    setTheme(t);
+    document.getElementById('themeBtn').textContent = t === 'dark' ? '🌙' : '☀️';
+  };
+  initTheme();
+  document.getElementById('themeBtn').textContent = getTheme() === 'dark' ? '🌙' : '☀️';
+
+  // Navbar scroll effect
+  window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
+  });
+
+  // Auth state
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      document.getElementById('loginLink').style.display = 'none';
+      document.getElementById('registerLink').style.display = 'none';
+      document.getElementById('dashboardLink').style.display = 'flex';
+    } else {
+      document.getElementById('loginLink').style.display = 'flex';
+      document.getElementById('registerLink').style.display = 'flex';
+      document.getElementById('dashboardLink').style.display = 'none';
+    }
+  });
+
+  // Intersection Observer animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.style.animationPlayState = 'running' });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.animate-fade').forEach(el => {
+    el.style.animationPlayState = 'paused';
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
